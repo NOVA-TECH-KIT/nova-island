@@ -18,5 +18,7 @@ jobs:
         run: rustup toolchain install stable-x86_64-pc-windows-msvc --profile minimal
       - name: Build upstream native source (not a community installer)
         run: cargo +stable-x86_64-pc-windows-msvc build --locked --release -p nova-app
+      - name: Test community music library
+        run: cargo +stable-x86_64-pc-windows-msvc test --locked -p nova-app music::tests
       - name: Run workspace tests
         run: cargo +stable-x86_64-pc-windows-msvc test --locked --workspace

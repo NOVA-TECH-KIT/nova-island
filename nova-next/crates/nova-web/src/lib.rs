@@ -60,6 +60,41 @@ fn read_audio(p: &std::path::Path) -> Option<(std::borrow::Cow<'static, [u8]>, &
         std::fs::read(p).ok().map(|b| (std::borrow::Cow::Owned(b), mime))
     }
 }
+const MUSIC_LIMIT: u64 = 32 * 1024 * 1024;
+static MUSIC_FILES: std::sync::Mutex<(u64, Vec<(u64, std::path::PathBuf)>)> = std::sync::Mutex::new((0, Vec::new()));
+
+pub fn set_music_tracks(paths: &[std::path::PathBuf]) -> Vec<String> {
+    let mut state = MUSIC_FILES.lock().unwrap();
+    let old = std::mem::take(&mut state.1);
+    let mut urls = Vec::with_capacity(paths.len());
+    for path in paths {
+        let id = if let Some((id, _)) = old.iter().find(|(_, p)| p == path) { *id } else {
+            state.0 += 1;
+            state.0
+        };
+        state.1.push((id, path.clone()));
+        urls.push(format!("{ORIGIN}local-audio/{id}"));
+    }
+    urls
+}
+fn music_audio(id: &str) -> Option<(std::borrow::Cow<'static, [u8]>, &'static str)> {
+    let id = id.parse::<u64>().ok()?;
+    let path = MUSIC_FILES.lock().ok()?.1.iter().find(|(n, _)| *n == id)?.1.clone();
+    if path.canonicalize().ok()? != path { return None; }
+    let mut file = std::fs::File::open(&path).ok()?;
+    let info = file.metadata().ok()?;
+    if !info.is_file() || info.len() > MUSIC_LIMIT { return None; }
+    let mime = match path.extension()?.to_str()?.to_ascii_lowercase().as_str() {
+        "mp3" => "audio/mpeg", "m4a" => "audio/mp4", "wav" => "audio/wav",
+        "aac" => "audio/aac", "ogg" | "opus" => "audio/ogg",
+        "flac" => "audio/flac", "webm" => "audio/webm", _ => return None,
+    };
+    use std::io::Read;
+    let mut bytes = Vec::new();
+    file.take(MUSIC_LIMIT + 1).read_to_end(&mut bytes).ok()?;
+    if bytes.len() as u64 > MUSIC_LIMIT { return None; }
+    Some((std::borrow::Cow::Owned(bytes), mime))
+}
 const SHIM: &str = include_str!("../bridge/electron-shim.js");
 
 /// Which preload file a page runs.
@@ -275,7 +310,7 @@ impl Page {
                         let uri = CoTaskMemPWSTR::from(uri).to_string();
                         let path = uri.strip_prefix(ORIGIN).unwrap_or("").split(['?', '#']).next().unwrap_or("");
                         let path = if path.is_empty() { "index.html" } else { path };
-                        let found = if path == "adhan-audio" || path == "adhan-fajr-audio" { adhan_audio(path == "adhan-fajr-audio") } else { nova_assets::get(path).map(|(b, m)| (std::borrow::Cow::Borrowed(b), m)) };
+                        let found = if path == "adhan-audio" || path == "adhan-fajr-audio" { adhan_audio(path == "adhan-fajr-audio") } else if let Some(id) = path.strip_prefix("local-audio/") { music_audio(id) } else { nova_assets::get(path).map(|(b, m)| (std::borrow::Cow::Borrowed(b), m)) };
                         let response = match found {
                             Some((bytes, mime)) => {
                                 let stream = SHCreateMemStream(Some(&bytes));

@@ -8,7 +8,7 @@ use crate::json;
 
 /// %APPDATA%\dynamic-nova (nova.js sets userData to this before anything else loads).
 pub fn dir() -> PathBuf {
-    PathBuf::from(std::env::var_os("APPDATA").unwrap_or_default()).join("dynamic-nova")
+    PathBuf::from(std::env::var_os("APPDATA").unwrap_or_default()).join("music-island-native")
 }
 
 pub struct Store {

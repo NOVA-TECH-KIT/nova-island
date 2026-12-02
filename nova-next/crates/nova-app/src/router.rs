@@ -290,6 +290,7 @@ pub fn handle(app: &Rc<RefCell<App>>, msg: Msg, src: Src) {
     let hwnd = app.borrow().core.win.hwnd;
     let mut handled = true;
     let reply: Value = match channel.as_str() {
+        c if src == Src::Island && c.starts_with("local-music-") => crate::music::channel(c, &arg0, hwnd),
         "drag-start" => {
             if app.borrow_mut().core.drag_start() {
                 crate::drag_timer(hwnd, true);

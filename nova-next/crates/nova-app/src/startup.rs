@@ -1,5 +1,5 @@
 // One running copy, and "Start with Windows" (nova.js): the same Run value 1.7 writes
-// ("electron.app.Nova Island"), so turning it on or off in either version means the same thing.
+// ("dev.community.musicisland.native"), so turning it on or off in either version means the same thing.
 // At every start an entry pointing at an old path is moved to this exe, keeping it disabled if the
 // user turned it off in Task Manager (the 1.7 fix, item 19). A dev build never touches the registry.
 use windows::{
@@ -12,12 +12,12 @@ use windows::{
 
 const RUN: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
 const APPROVED: &str = r"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run";
-const NAME: &str = "electron.app.Nova Island";
+const NAME: &str = "dev.community.musicisland.native";
 
 /// False when another copy is already running (it keeps the island; this one quits).
 pub fn first_instance(tag: &str) -> bool {
     unsafe {
-        let _ = CreateMutexW(None, false, &HSTRING::from(format!("Local\\com.dynamicnova.app.{tag}")));
+        let _ = CreateMutexW(None, false, &HSTRING::from(format!("Local\\dev.community.musicisland.native.{tag}")));
         GetLastError() != ERROR_ALREADY_EXISTS
     }
 }

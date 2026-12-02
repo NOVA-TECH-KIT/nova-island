@@ -1,4 +1,4 @@
-// Nova Island: the island window, its page, and the system bridge.
+// Music Island Native: the island window, its page, and the system bridge.
 //   nova-island                      the app (data in --data <dir>; a dev build never touches the
 //                                    real %APPDATA%\dynamic-nova unless --data says so)
 //   nova-island --mock <query>       the promo staging (promo/src/island.html?<query>) instead,
@@ -13,6 +13,7 @@ mod adhan;
 mod bus;
 mod core;
 mod files;
+mod music;
 mod glass;
 mod idle_test;
 mod island;
@@ -222,11 +223,11 @@ fn fail(e: &str) {
         return;
     }
     let webview = e.to_ascii_lowercase().contains("webview");
-    let hint = if webview { "\n\nNova Island needs Microsoft Edge WebView2 Runtime. Install it from https://go.microsoft.com/fwlink/p/?LinkId=2124703 and open Nova Island again." } else { "" };
+    let hint = if webview { "\n\nMusic Island Native needs Microsoft Edge WebView2 Runtime. Install it from https://go.microsoft.com/fwlink/p/?LinkId=2124703 and open Music Island Native again." } else { "" };
     let log = nova_core::log::path().map(|p| p.display().to_string()).unwrap_or_default();
-    let text = format!("Nova Island couldn't start.\n\n{e}{hint}\n\nDetails are in {log}");
+    let text = format!("Music Island Native couldn't start.\n\n{e}{hint}\n\nDetails are in {log}");
     unsafe {
-        MessageBoxW(None, &HSTRING::from(text), windows::core::w!("Nova Island"), MB_OK | MB_ICONERROR | MB_TOPMOST);
+        MessageBoxW(None, &HSTRING::from(text), windows::core::w!("Music Island Native"), MB_OK | MB_ICONERROR | MB_TOPMOST);
     }
 }
 
@@ -722,7 +723,7 @@ fn run() -> Result<(), String> {
                     restart_self("the running copy didn't answer");
                 }
             },
-            None => return Err("another copy of Nova Island is running but has no island window. End \"Nova Island\" in Task Manager and open it again.".into()),
+            None => return Err("another copy of Music Island Native is running but has no island window. End \"Music Island Native\" in Task Manager and open it again.".into()),
         }
         return Ok(());
     }
@@ -794,7 +795,7 @@ fn run() -> Result<(), String> {
     let feed = arg("--update-feed");
     let pending = match &feed {
         Some(_) => dir.join("updater-pending"),
-        None => PathBuf::from(std::env::var_os("LOCALAPPDATA").unwrap_or_default()).join("nova-island-updater").join("pending"),
+        None => PathBuf::from(std::env::var_os("LOCALAPPDATA").unwrap_or_default()).join("music-island-native-updater").join("pending"),
     };
     let updater = nova_services::updater::Updater::new(ctx.clone(), feed.as_deref().unwrap_or(nova_services::updater::FEED), pending, feed.as_ref().map(|_| 3000));
     {
@@ -838,8 +839,8 @@ fn run() -> Result<(), String> {
     // tests: --devtools-port N drives the pages from a script (its own WebView folder, so it
     // doesn't join the installed app's browser, which would ignore the port)
     let (web_dir, web_args) = match arg("--devtools-port") {
-        Some(port) => (format!("{}\\Nova Island\\EBWebView-test", std::env::var("LOCALAPPDATA").unwrap_or_default()), format!("--autoplay-policy=no-user-gesture-required --disable-features=HardwareMediaKeyHandling --remote-debugging-port={port}")),
-        None => (format!("{}\\Nova Island\\EBWebView", std::env::var("LOCALAPPDATA").unwrap_or_default()), "--autoplay-policy=no-user-gesture-required --disable-features=HardwareMediaKeyHandling".to_string()),
+        Some(port) => (format!("{}\\Music Island Native\\EBWebView-test", std::env::var("LOCALAPPDATA").unwrap_or_default()), format!("--autoplay-policy=no-user-gesture-required --disable-features=HardwareMediaKeyHandling --remote-debugging-port={port}")),
+        None => (format!("{}\\Music Island Native\\EBWebView", std::env::var("LOCALAPPDATA").unwrap_or_default()), "--autoplay-policy=no-user-gesture-required --disable-features=HardwareMediaKeyHandling".to_string()),
     };
     let env = nova_web::environment(&web_dir, &web_args).map_err(|e| format!("WebView2: {e}"))?;
     nova_core::log::info("startup: webview2");
@@ -964,7 +965,7 @@ fn run() -> Result<(), String> {
             // tests: a sample notification from an app (by its AppUserModelId), to see the look
             if let Some(id) = arg("--fake-notify") {
                 let bus = s.bus.clone();
-                let text = arg("--fake-text").unwrap_or_else(|| "Test message from Nova Island".into());
+                let text = arg("--fake-text").unwrap_or_else(|| "Test message from Music Island Native".into());
                 let title = arg("--fake-title").unwrap_or_else(|| "Ahmed".into());
                 std::thread::spawn(move || {
                     let (icon, rgb) = nova_sys::icons::start_icon(&id, 44).map(|(i, c)| (json!(i), json!(c))).unwrap_or((json!(""), json!(null)));
@@ -972,7 +973,7 @@ fn run() -> Result<(), String> {
                     bus.event("app-notify", json!({ "app": "Test", "title": title, "body": text, "more": 0, "id": 1, "icon": icon, "rgb": rgb }));
                 });
             }
-            if (startup::installed() && !startup::store()) || arg("--update-feed").is_some() {
+            if arg("--update-feed").is_some() {
                 s.updater.start();
             }
         }
@@ -1137,7 +1138,7 @@ pub fn report(a: &Rc<RefCell<App>>) -> String {
     let (total, _) = nova_sys::sysinfo::memory();
     let installed = startup::installed();
     nova_core::log::report(
-        &format!("Nova Island {} ({})", env!("CARGO_PKG_VERSION"), if installed { "installed" } else { "dev" }),
+        &format!("Music Island Native {} ({})", env!("CARGO_PKG_VERSION"), if installed { "installed" } else { "dev" }),
         &format!("WebView2 {wv}"),
         &format!("Windows {}.{}.{} · x64 · {} GB", v.dwMajorVersion, v.dwMinorVersion, v.dwBuildNumber, (total / 1e9).round()),
         &[

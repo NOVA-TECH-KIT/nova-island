@@ -9,3 +9,6 @@ Upstream snapshot: e237e920f1004dd68fbabe0cf4f59b7170755e84 (release tag v1.9.0;
 - Validate the Rust IPC contract, Windows runtime, media playback and pairing on a real PC/phone before release.
 
 The old Electron modules are retained as implementation references, not loaded into the new app.
+
+## Experimental local music port
+Native file/folder selection, persistent library, search, shuffle, repeat, volume and prayer pause are connected to the island. The media resource is restricted to library IDs, with a 32 MiB per-track ceiling; the file picker currently adds one file at a time. Playback and seeking need manual Windows testing. Native profile, startup identity, WebView profile and official updater are separated. Hub still needs porting. Do not distribute as a stable release.
