@@ -1,0 +1,22 @@
+name: Validate native Rust migration
+on:
+  workflow_dispatch:
+  push:
+    branches: ['integration/upstream-rust']
+permissions:
+  contents: read
+jobs:
+  native-windows:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: nova-next
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Rust MSVC
+        run: rustup toolchain install stable-x86_64-pc-windows-msvc --profile minimal
+      - name: Build upstream native source (not a community installer)
+        run: cargo +stable-x86_64-pc-windows-msvc build --locked --release -p nova-app
+      - name: Run workspace tests
+        run: cargo +stable-x86_64-pc-windows-msvc test --locked --workspace

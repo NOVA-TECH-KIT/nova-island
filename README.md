@@ -6,11 +6,12 @@
 
 Your music, apps, files and alerts in one glass capsule at the top of your screen — with Nova, a little companion who keeps you company.
 
-[**Download for Windows**](../../releases/latest) · Free and open source (GPL v3)
+[**Download for Windows**](https://nova-tech-kit.github.io/nova-island/) · [Microsoft Store](https://apps.microsoft.com/detail/9PHV3N1V2H7M) · Free and open source (GPL v3)
 
 [![Latest release](https://img.shields.io/github/v/release/NOVA-TECH-KIT/nova-island?style=for-the-badge&label=Version&color=3b82f6&labelColor=1c1a2e)](../../releases/latest)
 [![Stars](https://img.shields.io/github/stars/NOVA-TECH-KIT/nova-island?style=for-the-badge&label=Stars&color=f472b6&labelColor=1c1a2e&logo=github&logoColor=white)](../../stargazers)
 [![Support on Ko-fi](https://img.shields.io/badge/Support-Ko--fi-ff5e5b?style=for-the-badge&labelColor=1c1a2e&logo=kofi&logoColor=white)](https://ko-fi.com/binamer)
+[![Join on Telegram](https://img.shields.io/badge/Join-Telegram-2aabee?style=for-the-badge&labelColor=1c1a2e&logo=telegram&logoColor=white)](https://t.me/nova4apps)
 
 ![Meet Nova Island](promo/en/01-hero.png)
 
@@ -55,19 +56,24 @@ Turn on only what you need from one simple settings window. Vertical on the scre
 
 ## Install
 
-1. Download **Nova Island Setup** from the [latest release](../../releases/latest).
-2. Run it. Windows may show "Windows protected your PC" because the app is not code-signed yet — choose **More info → Run anyway**.
+1. Download **Nova Island** from [the website](https://nova-tech-kit.github.io/nova-island/), or get it from the [Microsoft Store](https://apps.microsoft.com/detail/9PHV3N1V2H7M).
+2. Run it. With the direct download, Windows may show "Windows protected your PC" because the app is not code-signed yet — choose **More info → Run anyway**. The Store version doesn't show it.
 3. The island appears at the top of your screen. Press **Ctrl + Alt + I** to open it.
 
 Requires Windows 10 or 11 (64-bit).
 
 ## Build from source
 
+Nova Island is written in Rust; the app is in [`nova-next/`](nova-next/). You need Windows 10/11 and
+[Rust](https://rustup.rs) (MSVC toolchain):
+
 ```bash
-npm install
-npm start          # run it
-npm run dist       # build the installer into dist/
+cd nova-next
+cargo build --release -p nova-app     # target/release/nova-island.exe
 ```
+
+Everything else (how the pages and the app fit together, tests, the installers) is in
+[nova-next/README.md](nova-next/README.md). Want to help? Read [CONTRIBUTING.md](CONTRIBUTING.md) first.
 
 ## Support Nova Island ☕
 
@@ -84,6 +90,6 @@ Nova Island is free software, licensed under the [GNU General Public License v3.
 
 Copyright © 2026 Nova Island by AmerTech.
 
-The Qur'an font in `fonts/` (KFGQPC HAFS Uthmanic Script by the King Fahd Glorious Quran Printing Complex) is included unmodified under its own license — see [fonts/KFGQPC-LICENSE.txt](fonts/KFGQPC-LICENSE.txt). It is not covered by the GPL.
+The Qur'an font in `fonts/` (KFGQPC HAFS Uthmanic Script by the King Fahd Glorious Quran Printing Complex) is included unmodified under its own license — see [fonts/KFGQPC-LICENSE.txt](fonts/KFGQPC-LICENSE.txt). It is not covered by the GPL. The Aref Ruqaa font in `nova-next/assets/fonts/` is under the SIL Open Font License — see [OFL.txt](nova-next/assets/fonts/OFL.txt).
 
 The name "Nova Island" and its logo are not covered by the GPL; please use a different name for modified versions.
