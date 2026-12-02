@@ -150,6 +150,7 @@ impl Apps {
         Value::Array(pinned.iter().filter_map(|id| self.describe(id)).collect())
     }
 
+    pub fn hub_catalog(&self) -> Value { Value::Array(self.catalog.lock().unwrap().iter().map(|a| json!({"id":s(a,"id"),"name":s(a,"name")})).collect()) }
     pub fn all(&self) -> Value {
         let catalog = self.catalog.lock().unwrap().clone();
         Value::Array(catalog.iter().map(|a| json!({ "id": s(a, "id"), "name": s(a, "name"), "icon": self.icon_for(a) })).collect())

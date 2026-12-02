@@ -1,0 +1,40 @@
+name: Validate native Rust migration
+on:
+  workflow_dispatch:
+  push:
+    branches: ['integration/upstream-rust']
+permissions:
+  contents: read
+jobs:
+  native-windows:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: nova-next
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Rust MSVC
+        run: rustup toolchain install stable-x86_64-pc-windows-msvc --profile minimal
+      - name: Build community native preview
+        run: cargo +stable-x86_64-pc-windows-msvc build --locked --release -p nova-app
+      - name: Test community music library
+        run: cargo +stable-x86_64-pc-windows-msvc test --locked -p nova-app music::tests
+      - name: Test community hub rules
+        run: cargo +stable-x86_64-pc-windows-msvc test --locked -p nova-app hub::tests
+      - name: Match original calendar fixture timezone (Egypt)
+        run: tzutil /s "Egypt Standard Time"
+      - name: Run workspace tests
+        run: cargo +stable-x86_64-pc-windows-msvc test --locked --workspace
+      - name: Prepare native portable preview
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force target/preview | Out-Null
+          Copy-Item target/release/nova-island.exe 'target/preview/Music-Island-Native-Preview.exe'
+      - name: Upload native preview only after all tests pass
+        uses: actions/upload-artifact@v4
+        with:
+          name: Music-Island-Native-Preview-Windows-x64
+          path: nova-next/target/preview/Music-Island-Native-Preview.exe
+          if-no-files-found: error
+          retention-days: 30

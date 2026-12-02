@@ -14,7 +14,7 @@ use windows::{
 
 use crate::{core::{WIN_H, WIN_W}, screen};
 
-pub const CLASS: windows::core::PCWSTR = w!("NovaIsland");
+pub const CLASS: windows::core::PCWSTR = w!("MusicIslandNative");
 
 /// Creates the (hidden) window; `wndproc` handles its messages.
 pub fn create(wndproc: WNDPROC) -> windows::core::Result<HWND> {
@@ -25,7 +25,7 @@ pub fn create(wndproc: WNDPROC) -> windows::core::Result<HWND> {
         CreateWindowExW(
             WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_NOACTIVATE | WS_EX_NOREDIRECTIONBITMAP | WS_EX_TRANSPARENT | WS_EX_LAYERED,
             CLASS,
-            w!("Nova Island"),
+            w!("Music Island Native"),
             WS_POPUP,
             0,
             0,

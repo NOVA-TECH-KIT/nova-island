@@ -27,7 +27,7 @@ const SKIP: &[&str] = &["preload.js", "prefs/preload.js", "mini/preload.js", "no
 
 const OVERLAY: &str = "nova-next/pages";
 // preload files in the overlay: bridges, not pages
-const OVERLAY_PRELOADS: &[&str] = &["radio/preload.js", "tasks/preload.js"];
+const OVERLAY_PRELOADS: &[&str] = &["radio/preload.js", "tasks/preload.js", "hub/preload.js"];
 const PATCHES: &[(&str, &str, &str)] = &[
     // Quran Radio plays surahs from mp3quran's server (1.8)
     ("index.html", "https://qurango.net https://*.qurango.net", "https://qurango.net https://*.qurango.net https://cdn.mp3quran.net"),
@@ -431,6 +431,68 @@ const PATCHES: &[(&str, &str, &str)] = &[
   <script src="views/adhan.js"></script>
 "##),
     ("index.html", "https://qurango.net https://*.qurango.net https://cdn.mp3quran.net", "https://qurango.net https://*.qurango.net https://cdn.mp3quran.net 'self'"),
+    ("index.html", r####"<title>Nova Island</title>"####, r####"<title>Music Island Native</title>"####),
+    ("index.html", r####"  <link rel="stylesheet" href="style-2.css">
+"####, r####"  <link rel="stylesheet" href="style-2.css">
+  <link rel="stylesheet" href="local-music.css">
+"####),
+    ("index.html", r####"            <button role="tab" data-tab="radio""####, r####"            <button role="tab" data-tab="localmusic" class="tab" aria-label="Local Music">
+              <svg class="s" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><span>My Music</span>
+            </button>
+            <button role="tab" data-tab="radio""####),
+    ("index.html", r####"        <!-- QURAN RADIO (plugin): its own tab, only while the plugin is installed and on -->"####, r####"        <!-- LOCAL MUSIC (source extension): offline songs chosen by the user -->
+        <section id="v-localmusic" class="view" role="tabpanel">
+          <div class="lm-wrap">
+            <div class="lm-main">
+              <div class="lm-heading">🎵 موسيقاي على الجزيرة</div>
+              <div id="lm-current" class="lm-current" dir="auto">اختر أغنية</div>
+              <div id="lm-status" class="lm-meta">كل الملفات تظل على جهازك</div>
+              <div class="lm-actions">
+                <button id="lm-folder" class="lm-btn">📁 مجلد</button>
+                <button id="lm-files" class="lm-btn">＋ ملفات</button>
+                <button id="lm-refresh" class="lm-btn" title="إعادة فحص المجلد">↻</button>
+                <button id="lm-clear" class="lm-btn" title="مسح القائمة دون حذف ملفات الموسيقى">مسح</button>
+              </div>
+              <div class="lm-player">
+                <button id="lm-shuffle" class="lm-btn" title="تشغيل عشوائي">⤨</button>
+                <button id="lm-prev" class="lm-btn" title="السابق">⏮</button>
+                <button id="lm-play" class="lm-btn" title="تشغيل / إيقاف">▶</button>
+                <button id="lm-next" class="lm-btn" title="التالي">⏭</button>
+                <button id="lm-repeat" class="lm-btn" title="التكرار">🔁</button>
+              </div>
+              <div class="lm-seek"><span id="lm-position">0:00</span><input id="lm-seek" type="range" min="0" max="1000" value="0" aria-label="تقديم الأغنية"><span id="lm-duration">0:00</span></div>
+              <div class="lm-bottom"><label>الصوت <input id="lm-volume" type="range" min="0" max="100" value="70" aria-label="الصوت"><span id="lm-volume-text">70%</span></label><label><input id="lm-prayer" type="checkbox"> إيقاف عند الأذان</label></div>
+            </div>
+            <div class="lm-side">
+              <input id="lm-search" type="search" placeholder="ابحث في الأغاني…" aria-label="بحث في الأغاني">
+              <div id="lm-list" class="lm-list"></div>
+              <div id="lm-count" class="lm-count">0 أغنية</div>
+              <div id="lm-sources" class="lm-meta">0 مجلد · 0 ملف مُضاف</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- QURAN RADIO (plugin): its own tab, only while the plugin is installed and on -->"####),
+    ("index.html", r####"  <script src="views/radio.js"></script>
+"####, r####"  <script src="views/radio.js"></script>
+  <script src="views/local-music.js"></script>
+"####),
+    ("preload.js", r####"  onPlugins: on('plugins'),"####, r####"  localMusic: {
+    snapshot: () => ipcRenderer.invoke('local-music-snapshot'),
+    addFolder: () => ipcRenderer.invoke('local-music-add-folder'),
+    addFiles: () => ipcRenderer.invoke('local-music-add-files'),
+    refresh: () => ipcRenderer.invoke('local-music-refresh'),
+    clear: () => ipcRenderer.invoke('local-music-clear'),
+    config: (patch) => ipcRenderer.invoke('local-music-config', patch),
+  },
+  onPlugins: on('plugins'),"####),
+    ("renderer.js", r####"!feat(TAB_FEATURE[t]);"####, r####"t === 'localmusic' ? false : !feat(TAB_FEATURE[t]);"####),
+    ("index.html", r####"            <button class="gear" id="open-settings""####, r####"            <button class="gear" id="open-hub" title="Productivity Hub" aria-label="Open Productivity Hub">✦</button>
+            <button class="gear" id="open-settings""####),
+    ("preload.js", r####"  openSettings: () => ipcRenderer.send('open-settings'),"####, r####"  openSettings: () => ipcRenderer.send('open-settings'),
+  openHub: () => ipcRenderer.send('hub-open'),"####),
+    ("renderer.js", r####"$('#open-settings').addEventListener('click', () => bridge.openSettings());"####, r####"$('#open-settings').addEventListener('click', () => bridge.openSettings());
+$('#open-hub').addEventListener('click', () => bridge.openHub());"####),
 ];
 
 /// The file's bytes with this file's PATCHES made (each must match exactly once).
@@ -531,7 +593,7 @@ fn main() {
         writeln!(code, "    ({rel:?}, include_bytes!({path:?}), {:?}),", mime(rel)).unwrap();
     }
     code.push_str("];\n");
-    for (name, rel) in [("PRELOAD_NOVA", "preload.js"), ("PRELOAD_PREFS", "prefs/preload.js"), ("PRELOAD_MINI", "mini/preload.js"), ("PRELOAD_RADIO", "radio/preload.js"), ("PRELOAD_TASKS", "tasks/preload.js")] {
+    for (name, rel) in [("PRELOAD_NOVA", "preload.js"), ("PRELOAD_PREFS", "prefs/preload.js"), ("PRELOAD_MINI", "mini/preload.js"), ("PRELOAD_RADIO", "radio/preload.js"), ("PRELOAD_TASKS", "tasks/preload.js"), ("PRELOAD_HUB", "hub/preload.js")] {
         let path = abs(rel);
         let bytes = fs::read(Path::new(&path)).unwrap();
         writeln!(manifest, "{:x}  {rel}", Sha256::digest(&bytes)).unwrap();

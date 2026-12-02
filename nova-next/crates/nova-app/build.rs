@@ -4,7 +4,7 @@ use std::{env, fs, path::PathBuf};
 
 fn main() {
     let root = PathBuf::from(env::var("CARGO_MANIFEST_DIR").unwrap()).join("../../..");
-    let icon = root.join("build").join("icon.ico");
+    let icon = root.join("local-music-kit/build").join("local-music.ico");
     println!("cargo:rerun-if-changed={}", icon.display());
     // (1.8.7) the main thread's stack: 8 MB instead of Windows' 1 MB. Running out of it ends the
     // app with no panic and no log line (Partner Center's FAIL_FAST c0000409); the pages, the
@@ -28,12 +28,12 @@ BEGIN
     BLOCK "040904B0"
     BEGIN
       VALUE "CompanyName", "AmerTech"
-      VALUE "FileDescription", "Nova Island"
+      VALUE "FileDescription", "Music Island Native"
       VALUE "FileVersion", "{v}"
-      VALUE "InternalName", "Nova Island"
+      VALUE "InternalName", "Music Island Native"
       VALUE "LegalCopyright", "Copyright (C) 2026 AmerTech. GPL v3."
-      VALUE "OriginalFilename", "Nova Island.exe"
-      VALUE "ProductName", "Nova Island"
+      VALUE "OriginalFilename", "Music Island Native.exe"
+      VALUE "ProductName", "Music Island Native"
       VALUE "ProductVersion", "{v}"
     END
   END

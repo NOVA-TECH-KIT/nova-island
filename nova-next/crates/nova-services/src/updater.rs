@@ -14,7 +14,7 @@ use sha2::{Digest, Sha512};
 
 use crate::ctx::{now_ms, Ctx, Wake};
 
-pub const FEED: &str = "https://github.com/NOVA-TECH-KIT/nova-island/releases/latest/download/";
+pub const FEED: &str = ""; // fork: official executable must never replace this build
 const FIRST_MS: u64 = 60 * 1000;
 const EVERY_MS: u64 = 6 * 60 * 60 * 1000;
 const DAY_MS: f64 = 24.0 * 60.0 * 60.0 * 1000.0;
@@ -115,7 +115,7 @@ pub struct Updater {
 impl Updater {
     /// `feed`: the folder holding latest.yml and the installers; `pending`: where downloads wait.
     pub fn new(ctx: Ctx, feed: &str, pending: PathBuf, first_ms: Option<u64>) -> Arc<Updater> {
-        let on = ctx.on("autoUpdate");
+        let on = !feed.is_empty() && ctx.on("autoUpdate");
         Arc::new(Updater {
             ctx,
             feed: feed.to_string(),
@@ -165,6 +165,7 @@ impl Updater {
     }
 
     fn check(&self) {
+        if self.feed.is_empty() { return; }
         // a ready update is offered again on every check until it is installed
         let ready = self.st.lock().unwrap().ready.as_ref().map(|r| r.0.clone());
         if let Some(v) = ready {
@@ -212,6 +213,7 @@ impl Updater {
     /// then "update-check" says how it went: { state: "latest" | "ready" | "failed", version }.
     /// A newer version is downloaded first, as a scheduled check does ("update" follows).
     pub fn check_now(self: &Arc<Self>) {
+        if self.feed.is_empty() { self.ctx.send("update-check", json!({"state":"failed","version":""})); return; }
         let me = self.clone();
         std::thread::spawn(move || {
             me.check();
@@ -232,7 +234,7 @@ impl Updater {
     }
 
     pub fn set_enabled(&self, on: bool) {
-        self.st.lock().unwrap().enabled = on;
+        self.st.lock().unwrap().enabled = on && !self.feed.is_empty();
         self.wake.wake();
     }
 
