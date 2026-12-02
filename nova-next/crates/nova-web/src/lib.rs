@@ -105,6 +105,7 @@ pub enum Bridge {
     Mini,
     Radio,
     Tasks,
+    Hub,
 }
 
 impl Bridge {
@@ -115,6 +116,7 @@ impl Bridge {
             Bridge::Mini => nova_assets::PRELOAD_MINI,
             Bridge::Radio => nova_assets::PRELOAD_RADIO,
             Bridge::Tasks => nova_assets::PRELOAD_TASKS,
+            Bridge::Hub => nova_assets::PRELOAD_HUB,
         }
     }
 

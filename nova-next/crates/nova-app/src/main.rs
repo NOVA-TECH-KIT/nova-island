@@ -14,6 +14,7 @@ mod bus;
 mod core;
 mod files;
 mod music;
+mod hub;
 mod glass;
 mod idle_test;
 mod island;
@@ -48,7 +49,7 @@ use windows::{
         Foundation::*,
         UI::{
             HiDpi::*,
-            Input::KeyboardAndMouse::{RegisterHotKey, MOD_ALT, MOD_CONTROL, MOD_NOREPEAT},
+            Input::KeyboardAndMouse::{RegisterHotKey, MOD_ALT, MOD_CONTROL, MOD_SHIFT, MOD_NOREPEAT},
             WindowsAndMessaging::*,
         },
     },
@@ -63,6 +64,7 @@ const TIMER_DRAG: usize = 2;
 const TIMER_CAPTURE: usize = 3;
 const WM_WTSSESSION_CHANGE: u32 = 0x02B1;
 const HOTKEY_TOGGLE: i32 = 1;
+const HOTKEY_HUB: i32 = 2;
 
 /// (1.8.7) WM_SHOW_ISLAND's answer from a copy that's fine (its page alive).
 const SHOWN_OK: usize = 0x4e4f5641; // "NOVA"
@@ -120,6 +122,7 @@ pub struct App {
     pub radio: Option<prefs::Prefs>,
     /// the Tasks window (1.8.3), open only while it shows
     pub tasks_win: Option<prefs::Prefs>,
+    pub hub_win: Option<prefs::Prefs>,
     /// The island's radio: {station, surah, playing, live}, for the Radio window.
     pub radio_now: Value,
     clip_seq: Option<u64>,
@@ -413,6 +416,7 @@ extern "system" fn wndproc(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
                     a.borrow_mut().core.toggle();
                 }
             }
+            WM_HOTKEY if w.0 as i32 == HOTKEY_HUB => { prefs::open_kind(prefs::Kind::Hub, None); }
             bus::WM_BUS => {
                 if let Some(a) = app() {
                     drain_bus(&a);
@@ -668,6 +672,7 @@ fn drain_sys(a: &Rc<RefCell<App>>) {
         }
         // (1.8.7) the Nova strip on the taskbar, when it's on
         taskbar::on_line(a, &data);
+        hub::on_media(a, &data);
         let page = a.borrow().page.clone();
         if let Some(p) = page {
             p.event("media", data);
@@ -738,6 +743,7 @@ fn run() -> Result<(), String> {
     }
     let win = island::Window::new(hwnd);
     let mut features = Features::load(Store::new(dir.clone()));
+    hub::recover(&mut features, &dir);
     // 1.8.1: the water reminder is off until someone turns it on. features.json keeps every
     // option, so who chose it can't be told apart: it goes off once for everyone, and stays as
     // set after that (the marker file).
@@ -829,7 +835,7 @@ fn run() -> Result<(), String> {
     let tasks = nova_services::tasks::Tasks::new(ctx.clone());
     let app_notify = nova_services::appnotify::AppNotify::new(ctx.clone());
     let shots = nova_services::screenshot::Screenshots::new(ctx.clone(), shelf.clone());
-    let app_rc = Rc::new(RefCell::new(App { core: core::Core::new(win, send, Store::new(dir.clone()), features), glass: glass::Glass::new(), env: None, page: None, sys, sys_lines: line_rx, bus, bus_rx, shared_features, system, prayer, network, privacy, apps, shelf, downloads, news, calendar, plugins, shots, updater, app_notify, prefs: None, radio: None, tasks_win: None, tasks, radio_now: serde_json::json!({}), clip_seq: None }));
+    let app_rc = Rc::new(RefCell::new(App { core: core::Core::new(win, send, Store::new(dir.clone()), features), glass: glass::Glass::new(), env: None, page: None, sys, sys_lines: line_rx, bus, bus_rx, shared_features, system, prayer, network, privacy, apps, shelf, downloads, news, calendar, plugins, shots, updater, app_notify, prefs: None, radio: None, tasks_win: None, hub_win: None, tasks, radio_now: serde_json::json!({}), clip_seq: None }));
     APP.with(|a| *a.borrow_mut() = Some(app_rc.clone()));
 
     // HardwareMediaKeyHandling off, like nova.js: the island's own audio (Quran Radio, the adhan)
@@ -926,6 +932,7 @@ fn run() -> Result<(), String> {
                     nova_core::log::warn("Ctrl+Alt+I is taken by another app");
                 }
             }
+            unsafe { let _ = RegisterHotKey(Some(hwnd), HOTKEY_HUB, MOD_CONTROL | MOD_SHIFT | MOD_NOREPEAT, 0x20); }
             schedule_cursor(hwnd, 40);
             unsafe {
                 let _ = windows::Win32::System::RemoteDesktop::WTSRegisterSessionNotification(hwnd, 0);
@@ -983,11 +990,14 @@ fn run() -> Result<(), String> {
     let mut prefs_close_at = arg("--prefs-close-after").and_then(|v| v.parse::<u64>().ok()).map(|ms| Instant::now() + Duration::from_millis(ms));
     let exit_at = arg("--exit-after").and_then(|v| v.parse::<u64>().ok()).map(|ms| Instant::now() + Duration::from_millis(ms));
     let mut msg = MSG::default();
+    let mut hub_tick = Instant::now();
     loop {
+        if hub_tick.elapsed() >= Duration::from_secs(10) { hub_tick = Instant::now(); hub::tick(&app_rc); }
         unsafe {
             while PeekMessageW(&mut msg, None, 0, 0, PM_REMOVE).as_bool() {
                 if msg.message == WM_QUIT {
                     // an update nobody restarted for goes in as the app quits
+                    hub::restore(&app_rc);
                     app_rc.borrow().updater.install_on_quit();
                     return Ok(());
                 }

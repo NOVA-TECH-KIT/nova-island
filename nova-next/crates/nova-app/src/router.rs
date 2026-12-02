@@ -33,6 +33,7 @@ pub enum Src {
     Mini = 2,
     Radio = 3,
     Tasks = 4,
+    Hub = 5,
 }
 
 const SRC_SLOTS: u64 = 8;
@@ -67,6 +68,7 @@ pub fn answer(app: &Rc<RefCell<App>>, id: u64, v: Value) {
         2 => crate::mini::page(),
         3 => crate::prefs::page(app, crate::prefs::Kind::Radio),
         4 => crate::prefs::page(app, crate::prefs::Kind::Tasks),
+        5 => crate::prefs::page(app, crate::prefs::Kind::Hub),
         _ => None,
     };
     if let Some(p) = page {
@@ -253,6 +255,10 @@ pub fn handle(app: &Rc<RefCell<App>>, msg: Msg, src: Src) {
         Msg::Send { channel, args } => ("send", channel, args, None),
         Msg::Invoke { id, channel, args } => ("invoke", channel, args, Some(id * SRC_SLOTS + src as u64)),
     };
+    if src == Src::Hub {
+        if let Some(id) = id { let v = crate::hub::channel(app, &channel, args.first().unwrap_or(&Value::Null)); answer(app, id, v); }
+        return;
+    }
     if src == Src::Radio {
         if let (Some(v), Some(id)) = (crate::radio::channel(app, &channel, &args), id) {
             answer(app, id, v);
@@ -675,6 +681,7 @@ pub fn handle(app: &Rc<RefCell<App>>, msg: Msg, src: Src) {
             }
             Value::Null
         }
+        "hub-open" if src == Src::Island => { crate::prefs::open_kind(crate::prefs::Kind::Hub, None); Value::Null }
         "open-settings" => {
             crate::prefs::open(None);
             Value::Null
